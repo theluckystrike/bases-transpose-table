@@ -5,7 +5,8 @@ import type BasesTransposeTablePlugin from './main';
 import { helloSettingItems } from './hello/settings';
 
 export class BasesTransposeTableSettingTab extends PluginSettingTab {
-	declare plugin: BasesTransposeTablePlugin;
+	plugin: BasesTransposeTablePlugin;
+	constructor(app: ConstructorParameters<typeof PluginSettingTab>[0], plugin: BasesTransposeTablePlugin) { super(app, plugin); this.plugin = plugin; }
 	getSettingDefinitions(): SettingDefinitionItem[] {
 		// The product rows, then the "More from NoteMods" card (packages/hello).
 		return [...this.productSettingDefinitions(), ...helloSettingItems()];
@@ -15,7 +16,7 @@ export class BasesTransposeTableSettingTab extends PluginSettingTab {
 		return [
 			{ name: 'Pro catalog value', visible: () => !this.plugin.pro || proNoticeKind(this.plugin.pro) === 'pitch', render: (setting: Setting) => { setting.settingEl.empty(); renderProValueCard(setting.settingEl, { pluginId: 'bases-transpose-table', surface: 'settings', detail: PRO_UI.proSummary }); } },
 			{ name: 'Comparison view', desc: 'Choose Transpose in a base. Use the Bases properties menu for row order, and its filters and sort menu for note selection and order. The view shows up to five notes.' },
-			...sponsorsSettingItems(this.plugin.pro!, PRO_UI),
+			...(this.plugin.pro ? sponsorsSettingItems(this.plugin.pro, PRO_UI) : []),
 		];
 	}
 }

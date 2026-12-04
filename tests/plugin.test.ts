@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from 'obsidian-test-mocks/obsidian';
 import BasesTransposeTablePlugin from '../src/main';
+import { BasesTransposeTableSettingTab } from '../src/settings';
 import { bindPro, isPro, onProChange, resetPro, SPONSORS } from '../src/pro';
 import manifest from '../manifest.json';
 
@@ -75,5 +76,13 @@ describe('plugin cleanup', () => {
 		expect(reopen).not.toHaveBeenCalled();
 		expect(refresh).not.toHaveBeenCalled();
 		expect(interval).not.toHaveBeenCalled();
+		expect(plugin.pro).toBeNull();
+		expect(plugin.views.size).toBe(0);
+	});
+	it('renders setting definitions safely when pro manager is null', () => {
+		const app = App.createConfigured__({ files: {} });
+		const plugin = new BasesTransposeTablePlugin(app as never, manifest as never);
+		const tab = new BasesTransposeTableSettingTab(app as never, plugin);
+		expect(() => tab.productSettingDefinitions()).not.toThrow();
 	});
 });

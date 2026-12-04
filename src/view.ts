@@ -66,8 +66,9 @@ export class TransposeView extends BasesView {
 		const active = pro ? sets.find((s) => s.name === this.config.get(KEY.active)) : undefined;
 		const grouped = this.data.groupedData.flatMap((g) => g.entries.map((entry) => ({ entry, group: g.hasKey() ? g.key?.toString() ?? '' : '' })));
 		const selected = selectPaths(grouped.map(({ entry }) => entry.file.path), active?.paths);
-		this.paths = selected.paths;
-		const columns = this.paths.map((path) => grouped.find(({ entry }) => entry.file.path === path)!);
+		const byPath = new Map(grouped.map((item) => [item.entry.file.path, item]));
+		const columns = selected.paths.map((path) => byPath.get(path)).filter((item): item is NonNullable<typeof item> => Boolean(item));
+		this.paths = columns.map(({ entry }) => entry.file.path);
 		const properties = this.config.getOrder();
 		this.sheet = { names: columns.map(({ entry }) => entry.file.basename), rows: [] };
 		const toolbar = this.body.createDiv({ cls: 'btt-toolbar' });
@@ -144,7 +145,13 @@ export class TransposeView extends BasesView {
 		const kind = this.rowKind(property, targets, targets.map((entry) => entry.getValue(property)));
 		if (!kind) { this.message('Each visible note must have an existing simple value of the same type.'); return false; }
 		const { name } = parsePropertyId(property);
-		const snapshot = targets.map((entry) => ({ file: entry.file, path: entry.file.path, original: this.app.metadataCache.getFileCache(entry.file)!.frontmatter![name] as Editable }));
+		const snapshot: { file: BasesEntry['file']; path: string; original: Editable }[] = [];
+		for (const entry of targets) {
+			const fm = this.app.metadataCache.getFileCache(entry.file)?.frontmatter;
+			if (!fm || !Object.prototype.hasOwnProperty.call(fm, name)) return false;
+			snapshot.push({ file: entry.file, path: entry.file.path, original: fm[name] as Editable });
+		}
+		if (!snapshot.length) return false;
 		const editor = new RowEditor(this.app, this.config.getDisplayName(property), snapshot.map(({ file }) => file.path), kind, snapshot[0]!.original, async (next) => {
 			if (!isPro() || this.disposed || this.pending) { this.message('Row edit was not saved. Check Pro and try again.'); return; }
 			this.pending = true;
@@ -242,7 +249,8 @@ export class TransposeView extends BasesView {
 		finally {
 			this.pending = false;
 			if (!this.disposed) {
-				const current: unknown = this.app.metadataCache.getFileCache(entry.file)?.frontmatter?.[key];
+				const fm = this.app.metadataCache.getFileCache(entry.file)?.frontmatter;
+				const current: unknown = fm && Object.prototype.hasOwnProperty.call(fm, key) ? fm[key] : undefined;
 				if (!saved || this.dirty && Object.is(current, savedValue)) this.render();
 				else this.containerEl.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('.btt-cell-input').forEach((el) => { el.disabled = false; });
 			}

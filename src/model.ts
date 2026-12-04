@@ -34,6 +34,9 @@ export function parseEdit(kind: EditKind, input: unknown): Editable {
 
 /** Called inside processFrontMatter before its object is changed. */
 export function applyEdit(frontmatter: Record<string, unknown>, key: string, original: Editable, next: Editable): void {
+	if (!frontmatter || typeof frontmatter !== 'object' || !key || key === '__proto__' || key === 'constructor' || key === 'prototype') {
+		throw new Error('This property is read only. Its type was kept.');
+	}
 	if (!Object.prototype.hasOwnProperty.call(frontmatter, key) || !Object.is(frontmatter[key], original)) {
 		throw new Error('Conflict: the property changed after this cell was shown. The new value was kept.');
 	}
@@ -52,7 +55,7 @@ export function normalizeSets(value: unknown): ComparisonSet[] {
 		if (!item || typeof item !== 'object') continue;
 		const { name, paths } = item as Partial<ComparisonSet>;
 		if (typeof name !== 'string' || !name.trim() || !Array.isArray(paths) || sets.some((s) => s.name === name.trim().slice(0, 80))) continue;
-		sets.push({ name: name.trim().slice(0, 80), paths: [...new Set(paths.filter((p): p is string => typeof p === 'string'))].slice(0, 5) });
+		sets.push({ name: name.trim().slice(0, 80), paths: [...new Set(paths.filter((p): p is string => typeof p === 'string' && p.trim().length > 0))].slice(0, 5) });
 	}
 	return sets;
 }
@@ -68,5 +71,10 @@ function markdownCell(value: string): string {
 }
 export function toMarkdown(sheet: Sheet): string {
 	const row = (cells: string[]) => '| ' + cells.map(markdownCell).join(' | ') + ' |';
-	return [row(['Property', ...sheet.names]), row(['---', ...sheet.names.map(() => '---')]), ...sheet.rows.map((r) => row([r.label, ...r.values]))].join('\n') + '\n';
+	const width = sheet.names.length;
+	return [
+		row(['Property', ...sheet.names]),
+		row(['---', ...sheet.names.map(() => '---')]),
+		...sheet.rows.map((r) => row([r.label, ...Array.from({ length: width }, (_, i) => r.values[i] ?? '')])),
+	].join('\n') + '\n';
 }

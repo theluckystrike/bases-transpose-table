@@ -46,7 +46,7 @@ export default class BasesTransposeTablePlugin extends Plugin {
 		});
 	}
 
-	onunload(): void { this.disposed = true; resetPro(); }
+	onunload(): void { this.disposed = true; this.pro = null; this.views.clear(); resetPro(); }
 
 	targetView(): TransposeView | null {
 		const active = this.app.workspace.getActiveViewOfType(View);
